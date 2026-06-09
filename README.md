@@ -14,6 +14,31 @@ The current implementation is designed to work with:
 - a local Docker-based backend
 - real-time monitoring and control services
 
+## End-to-End Workflow
+
+```mermaid
+flowchart LR
+    SENSORS[Sensors]
+    ESP[ESP32 Firmware]
+    MQTT[MQTT Broker]
+    PROXY[Python Proxy]
+    INFLUX[(InfluxDB)]
+    DASH[Streamlit Dashboard]
+    GRAFANA[Grafana]
+    TG[Telegram Bot]
+
+    SENSORS --> ESP
+    ESP -->|HTTP / CoAP telemetry| PROXY
+    ESP -->|MQTT events| MQTT
+    MQTT --> PROXY
+    PROXY --> INFLUX
+    INFLUX --> DASH
+    INFLUX --> GRAFANA
+    INFLUX --> TG
+```
+
+The complete system workflow is: Sensors -> ESP32 -> HTTP/CoAP + MQTT -> Proxy -> InfluxDB -> Streamlit / Grafana / Telegram. This is the shortest way to understand how the physical desk node is connected to the local monitoring and alerting stack.
+
 
 ## 2. Functional Overview
 
@@ -39,6 +64,8 @@ The device is expected to:
 - send telemetry by HTTP or CoAP to the Python proxy
 - publish important runtime events by MQTT
 - receive configuration changes by MQTT
+
+The current firmware implementation is stored in [firmware/hello_world_main.c](d:/project-iot-master/firmware/hello_world_main.c:1).
 
 ### Python proxy
 
@@ -109,6 +136,12 @@ Important files:
 - [apps/streamlit_dashboard.py](d:/project-iot-master/apps/streamlit_dashboard.py:1)
   Streamlit monitoring UI with proxy controls and live refresh.
 
+- [firmware/hello_world_main.c](d:/project-iot-master/firmware/hello_world_main.c:1)
+  ESP32 firmware for sensing, LCD updates, MQTT events, and HTTP/CoAP telemetry transmission.
+
+- [firmware/README.md](d:/project-iot-master/firmware/README.md:1)
+  Firmware documentation and embedded workflow summary.
+
 - [PROJECT_OVERVIEW.md](d:/project-iot-master/PROJECT_OVERVIEW.md:1)
   High-level documentation for the project.
 
@@ -140,8 +173,6 @@ The stack defined in [docker/docker-compose.yml](d:/project-iot-master/docker/do
 - `dashboard`
 - `proxy`
 - `grafana`
-- `ngrok-mqtt`
-- `ngrok-http`
 - `telegram-bot`
 
 Notes:
@@ -217,20 +248,20 @@ smartdesk/config/#
 Examples of event topics:
 
 ```text
-smartdesk/events/desk_occupied
-smartdesk/events/desk_released
-smartdesk/events/high_noise
-smartdesk/events/poor_lighting
+smartdesk/events/desk-1/occupied
+smartdesk/events/desk-1/released
+smartdesk/events/desk-1/high_noise
+smartdesk/events/desk-1/poor_lighting
 ```
 
 Examples of config topics:
 
 ```text
-smartdesk/config/sampling_rate
-smartdesk/config/noise_thr
-smartdesk/config/light_thr
-smartdesk/config/occupancy_timeout
-smartdesk/config/communication_mode
+smartdesk/config/desk-1/sampling_rate
+smartdesk/config/desk-1/noise_thr
+smartdesk/config/desk-1/light_thr
+smartdesk/config/desk-1/occupancy_timeout
+smartdesk/config/desk-1/communication_mode
 ```
 
 

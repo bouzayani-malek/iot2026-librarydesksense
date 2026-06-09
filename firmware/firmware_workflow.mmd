@@ -1,0 +1,24 @@
+flowchart LR
+    BOOT[ESP32 Boot]
+    WIFI[Wi-Fi initialization]
+    MQTT[MQTT client startup]
+    TASK[smart_desk_task]
+    PIR[PIR sensor]
+    BH[BH1750 light sensor]
+    SOUND[Sound sensor]
+    EVENTS[MQTT events]
+    LCD[LCD 16x2]
+    TRANSPORT[HTTP / CoAP telemetry sender]
+    PROXY[Python Proxy]
+
+    BOOT --> WIFI
+    WIFI --> MQTT
+    MQTT --> TASK
+    TASK --> PIR
+    TASK --> BH
+    TASK --> SOUND
+    TASK --> EVENTS
+    TASK --> LCD
+    TASK --> TRANSPORT
+    TRANSPORT --> PROXY
+
