@@ -1,0 +1,137 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: admin12345
+      DOCKER_INFLUXDB_INIT_ORG: myorg
+      DOCKER_INFLUXDB_INIT_BUCKET: mqtt
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: YW2h2eB0px9cf7XUqG0mO6h9KG1BD9ZmNgi-AYHkElonglOL3V-4mFZku-NKcsli0zWjqrmV3lYzgg-PbzP_lA==
+
+  dashboard:
+    image: python:3.11-slim
+    container_name: dashboard
+    restart: unless-stopped
+    working_dir: /app
+    command: >
+      sh -c "pip install --no-cache-dir streamlit==1.45.1 pandas==2.2.3 docker==7.1.0
+      && exec python -m streamlit run apps/streamlit_dashboard.py --server.address=0.0.0.0 --server.port=8501"
+    depends_on:
+      - proxy
+      - mosquitto
+      - influxdb
+    environment:
+      MQTT_EVENT_TOPIC: smartdesk/events/#
+      MQTT_CONFIG_TOPIC: smartdesk/config/#
+      PROXY_HTTP_PORT: 8088
+      PROXY_HTTP_TELEMETRY_PATH: /telemetry
+      PROXY_COAP_ENABLED: "true"
+      PROXY_COAP_PORT: 5683
+      PROXY_COAP_TELEMETRY_PATH: /telemetry
+      DEFAULT_DEVICE_ID: desk-1
+      DEFAULT_SAMPLING_RATE: 1
+      DEFAULT_NOISE_THR: 720
+      DEFAULT_LIGHT_THR: 100
+      DEFAULT_OCCUPANCY_TIMEOUT: 3
+      DEFAULT_COMMUNICATION_MODE: http
+      DASHBOARD_PROXY_CONTROL: "true"
+      DASHBOARD_PROXY_CONTROL_MODE: docker
+      PROXY_CONTAINER_NAME: mqtt-proxy
+    ports:
+      - "8501:8501"
+    volumes:
+      - ..:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  proxy:
+    image: python:3.11-slim
+    container_name: mqtt-proxy
+    restart: unless-stopped
+    working_dir: /app
+    command: >
+      sh -c "pip install --no-cache-dir influxdb-client==1.49.0 paho-mqtt==2.1.0 aiocoap==0.4.11
+      && exec python apps/mqtt_proxy.py --host 0.0.0.0 --port 8088"
+    depends_on:
+      - mosquitto
+      - influxdb
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: 1883
+      MQTT_EVENT_TOPIC: smartdesk/events/#
+      MQTT_CONFIG_TOPIC: smartdesk/config/#
+      MQTT_CLIENT_ID: docker_python_proxy
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_ORG: myorg
+      INFLUX_BUCKET: mqtt
+      INFLUX_TOKEN: YW2h2eB0px9cf7XUqG0mO6h9KG1BD9ZmNgi-AYHkElonglOL3V-4mFZku-NKcsli0zWjqrmV3lYzgg-PbzP_lA==
+      PROXY_HTTP_PORT: 8088
+      PROXY_HTTP_TELEMETRY_PATH: /telemetry
+      PROXY_COAP_ENABLED: "true"
+      PROXY_COAP_PORT: 5683
+      PROXY_COAP_TELEMETRY_PATH: /telemetry
+      DEFAULT_DEVICE_ID: desk-1
+      DEFAULT_SAMPLING_RATE: 1
+      DEFAULT_NOISE_THR: 720
+      DEFAULT_LIGHT_THR: 100
+      DEFAULT_OCCUPANCY_TIMEOUT: 3
+      DEFAULT_COMMUNICATION_MODE: http
+    ports:
+      - "8088:8088"
+      - "5683:5683/udp"
+    volumes:
+      - ..:/app
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - influxdb
+
+
+  telegram-bot:
+    image: python:3.11-slim
+    container_name: telegram-bot
+    restart: unless-stopped
+    working_dir: /app
+    command: >
+      sh -c "pip install --no-cache-dir -r bot-telegrame/requirements.txt
+      && exec python bot-telegrame/desk_bot.py"
+    env_file:
+      - ../bot-telegrame/.env
+    environment:
+      INFLUX_URL: http://influxdb:8086
+      TELEMETRY_MEASUREMENT: desk_telemetry
+      SESSION_MEASUREMENT: desk_sessions
+      FORECAST_MEASUREMENT: desk_forecasts
+      EVENT_MEASUREMENT: desk_events
+      DEFAULT_DEVICE_ID: desk-1
+    depends_on:
+      - influxdb
+      - proxy
+    volumes:
+      - ..:/app
+
+volumes:
+  influxdb-data:
+  grafana-data:

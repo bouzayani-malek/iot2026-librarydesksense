@@ -1,0 +1,17 @@
+flowchart LR
+    ESP[ESP32 Smart Desk Node]
+    MQTT[Mosquitto MQTT Broker]
+    PROXY[Python Proxy]
+    INFLUX[(InfluxDB)]
+    STREAMLIT[Streamlit Dashboard]
+    GRAFANA[Grafana]
+    TG[Telegram Bot]
+
+    ESP -->|HTTP telemetry :8088| PROXY
+    ESP -->|CoAP telemetry :5683/udp| PROXY
+    ESP -->|MQTT events/config :1883| MQTT
+    MQTT -->|events + config topics| PROXY
+    PROXY -->|write measurements| INFLUX
+    INFLUX -->|read data| STREAMLIT
+    INFLUX -->|read data| GRAFANA
+    INFLUX -->|read alerts/stats| TG
