@@ -1,0 +1,22 @@
+flowchart LR
+    USER[Telegram User]
+    TGAPI[Telegram Bot API]
+    BOT[desk_bot.py]
+    INFLUX[(InfluxDB)]
+    EVENTS[desk_events]
+    TELEMETRY[desk_telemetry]
+    SESSIONS[desk_sessions]
+    FORECASTS[desk_forecasts]
+
+    USER -->|/status /stats /noise /light /help| TGAPI
+    TGAPI -->|incoming updates| BOT
+    BOT -->|query| INFLUX
+    INFLUX --> TELEMETRY
+    INFLUX --> SESSIONS
+    INFLUX --> FORECASTS
+    INFLUX --> EVENTS
+    BOT -->|formatted reply| TGAPI
+    TGAPI -->|message| USER
+
+    EVENTS -. polled alerts .-> BOT
+    BOT -. warning/alert notification .-> TGAPI

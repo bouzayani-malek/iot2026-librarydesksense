@@ -18,6 +18,43 @@ The bot provides lightweight remote interaction with the smart desk platform. It
 - show noise and light information
 - forward alert events detected by the system
 
+## Bot workflow
+
+```mermaid
+flowchart LR
+    USER[Telegram User]
+    TGAPI[Telegram Bot API]
+    BOT[desk_bot.py]
+    INFLUX[(InfluxDB)]
+    EVENTS[desk_events]
+    TELEMETRY[desk_telemetry]
+    SESSIONS[desk_sessions]
+    FORECASTS[desk_forecasts]
+
+    USER -->|/status /stats /noise /light /help| TGAPI
+    TGAPI -->|incoming updates| BOT
+    BOT -->|query| INFLUX
+    INFLUX --> TELEMETRY
+    INFLUX --> SESSIONS
+    INFLUX --> FORECASTS
+    INFLUX --> EVENTS
+    BOT -->|formatted reply| TGAPI
+    TGAPI -->|message| USER
+
+    EVENTS -. polled alerts .-> BOT
+    BOT -. warning/alert notification .-> TGAPI
+```
+
+The Telegram bot has two main workflows:
+
+1. command workflow
+   The user sends a command such as `/status`, `/stats`, `/noise`, `/light`, or `/help`. The bot reads the required measurements from InfluxDB, formats the result, and sends the response back through the Telegram Bot API.
+
+2. alert workflow
+   The bot periodically polls `desk_events` in InfluxDB, filters warning or error events, applies basic deduplication, and sends alert notifications to the configured Telegram chat.
+
+The Mermaid source of this workflow is also stored in [bot_workflow.mmd](/d:/project-iot-master/bot-telegrame/bot_workflow.mmd:1).
+
 ## Environment variables
 
 The bot uses environment variables for both Telegram access and InfluxDB access.
