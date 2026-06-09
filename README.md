@@ -677,8 +677,6 @@ Environment-based bot configuration is loaded from:
 - Proxy config endpoint: `http://localhost:8088/config`
 - InfluxDB: `http://localhost:8086`
 - Grafana: `http://localhost:3000`
-- ngrok MQTT inspector: `http://localhost:4040`
-- ngrok HTTP inspector: `http://localhost:4041`
 
 
 ## 17. How to Start the Stack
@@ -711,28 +709,6 @@ docker compose logs -f ngrok-http
 ```
 
 
-## 18. Wokwi Integration Strategy
-
-Recommended Wokwi flow:
-
-1. send telemetry by HTTP to the ngrok HTTP URL
-2. publish events to the ngrok MQTT TCP URL
-3. subscribe to MQTT config topics for live reconfiguration
-
-Recommended telemetry payload:
-
-```json
-{
-  "device_id": "desk-1",
-  "pir": 0,
-  "light": 1500,
-  "noise": 350,
-  "communication_mode": "http",
-  "timestamp": "2026-05-25T20:00:00Z"
-}
-```
-
-
 ## 19. Current Strengths
 
 - clear separation between telemetry ingestion and event/config messaging
@@ -743,26 +719,3 @@ Recommended telemetry payload:
 - simple forecasting pipeline already implemented
 - monitoring available through both Streamlit and Telegram
 - dual telemetry transport support for protocol comparison
-
-
-## 20. Possible Next Improvements
-
-- compare HTTP vs CoAP latency and overhead
-- improve the forecasting model beyond the current linear baseline
-- enrich Grafana dashboards with more project-specific panels
-- add authentication or access control for config updates
-- continue validation on physical ESP32 hardware
-- package the ESP-IDF and FreeRTOS firmware with the final submission
-
-
-## 21. Suggested Next Step
-
-The most useful next step is to validate the full end-to-end flow with one device profile:
-
-1. send real telemetry from ESP32 over HTTP and CoAP
-2. publish MQTT desk events and configuration updates
-3. verify writes in InfluxDB
-4. confirm visibility in the Streamlit dashboard
-5. confirm alert forwarding in Telegram
-
-This will validate the complete chain before extending the firmware or improving analytics.
