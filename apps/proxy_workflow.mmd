@@ -1,0 +1,25 @@
+flowchart LR
+    ESP[ESP32 Node]
+    HTTP[HTTP /telemetry]
+    COAP[CoAP /telemetry]
+    MQTT[Mosquitto MQTT Broker]
+    PROXY[mqtt_proxy.py]
+    STATE[Runtime device state]
+    FORECAST[Forecasting logic]
+    INFLUX[(InfluxDB)]
+    LOGS[logs/*.log + jsonl]
+
+    ESP -->|telemetry| HTTP
+    ESP -->|telemetry| COAP
+    ESP -->|events / config| MQTT
+
+    HTTP --> PROXY
+    COAP --> PROXY
+    MQTT --> PROXY
+
+    PROXY --> STATE
+    STATE --> FORECAST
+    PROXY --> INFLUX
+    FORECAST --> INFLUX
+    PROXY --> LOGS
+

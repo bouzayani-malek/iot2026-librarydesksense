@@ -1,0 +1,15 @@
+flowchart LR
+    USER[User / Examiner]
+    DASH[streamlit_dashboard.py]
+    LOGS[logs/*.log + jsonl]
+    PROXY[Python Proxy]
+    DOCKER[Docker Engine]
+    OVERVIEW[PROJECT_OVERVIEW.md]
+
+    USER -->|open UI| DASH
+    DASH -->|read status / events| LOGS
+    DASH -->|read project text| OVERVIEW
+    DASH -->|control actions| DOCKER
+    DOCKER -->|start/stop proxy container| PROXY
+    PROXY -->|writes logs/events| LOGS
+
