@@ -14,6 +14,18 @@ The current implementation is designed to work with:
 - a local Docker-based backend
 - real-time monitoring and control services
 
+## Prototype Evidence
+
+The following images show the physical prototype used for the project:
+
+![Prototype view 1](prototype_1.jpeg)
+
+Prototype view 1 shows the assembled smart desk node with the ESP32-based sensing setup used for occupancy, light, and noise monitoring. This image provides visual evidence of the real hardware integration discussed throughout the project.
+
+![Prototype view 2](prototype_2.jpeg)
+
+Prototype view 2 shows an additional perspective of the physical implementation, highlighting the arrangement of the connected components and the practical deployment of the prototype on the desk.
+
 ## End-to-End Workflow
 
 ```mermaid
