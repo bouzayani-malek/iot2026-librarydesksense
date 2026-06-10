@@ -696,7 +696,7 @@ docker compose up -d
 Recreate selected services after changes:
 
 ```powershell
-docker compose up -d --force-recreate dashboard telegram-bot ngrok-mqtt ngrok-http
+docker compose up -d --force-recreate dashboard telegram-bot proxy
 ```
 
 Read logs:
@@ -704,8 +704,8 @@ Read logs:
 ```powershell
 docker compose logs -f dashboard
 docker compose logs -f telegram-bot
-docker compose logs -f ngrok-mqtt
-docker compose logs -f ngrok-http
+docker compose logs -f proxy
+docker compose logs -f grafana
 ```
 
 
